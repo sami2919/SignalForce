@@ -154,7 +154,8 @@ def test_registry_person_shown_for_a_single_licence_company(tmp_path) -> None:
     assert "Pat Owner" in block and "dos_id=99" in block
 
 
-def test_sevenrooms_venue_is_flagged_as_a_displacement_sale(tmp_path) -> None:
+def test_sevenrooms_venue_is_pitched_as_a_layer_on_top_not_a_replacement(tmp_path) -> None:
+    # Loyalist lists SevenRooms among the platforms it connects to (loyalist.com, Dec 2026).
     text = _build(tmp_path, _with_registry(_store(tmp_path)))
     block = text.split("## 1.", 1)[1].split("## 2.", 1)[0]
-    assert "displacement" in block
+    assert "connects to SevenRooms" in block and "displacement" not in block

@@ -375,8 +375,8 @@ def build_brief(
         if seen:
             summary.append(f"Its websites show {', '.join(seen)}.")
         if "sevenrooms" in seen:
-            summary.append("It uses SevenRooms, which has its own guest CRM, so this would be "
-                           "a displacement sale rather than a first CRM.")  # fmt: skip
+            summary.append("It uses SevenRooms. Loyalist connects to SevenRooms, so the pitch is a "
+                           "guest-intelligence layer on top of it, not a replacement.")  # fmt: skip
         if any(
             _has_accolade(group_by_id[g], venues_of.get(g, []), cfg.accolades)
             for g in account.group_ids

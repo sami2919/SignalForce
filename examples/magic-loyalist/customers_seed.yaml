@@ -122,4 +122,8 @@ customers:
     website_domain: null
     first_public_date: null
     evidence_ref: https://www.eatloyalist.com/customer-stories/
+  - name: Ballyhoo Hospitality
+    website_domain: null
+    first_public_date: null
+    evidence_ref: https://www.loyalist.com/
 dismissed_embeds: []
