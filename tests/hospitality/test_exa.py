@@ -44,7 +44,7 @@ def test_search_body_fields_and_header() -> None:
     assert body == {
         "query": "nyc restaurant group",
         "numResults": 5,
-        "startPublishedDate": "2026-01-02",
+        "startPublishedDate": "2026-01-02T00:00:00.000Z",
         "contents": {"text": True},
     }
     assert client._session.headers["x-api-key"] == "k"

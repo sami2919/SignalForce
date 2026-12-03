@@ -1,10 +1,10 @@
 """Exa search and findSimilar client.
 
-Request field names (`query`, `numResults`, `startPublishedDate`, `contents.text`, `url`,
-`excludeSourceDomain`, header `x-api-key`) follow Exa's public API reference as recalled from
-memory. This offline environment could not re-check them (no network, no EXA_API_KEY):
-verify against https://docs.exa.ai before the first live run (doc date: NOT verified,
-2026-11-16). A wrong field name silently returns unfiltered results rather than an error.
+`/search` fields (`query`, `numResults`, `startPublishedDate` as an ISO date-time,
+`contents.text`) and the `x-api-key` header were checked against https://docs.exa.ai on
+2026-12-03. `/findSimilar` (`url`, `numResults`, `excludeSourceDomain`) is marked deprecated
+there and its fields could not be confirmed; Exa points to `/search` as the replacement.
+A wrong field name silently returns unfiltered results rather than an error.
 One search = one billable call; `CallBudget` counts 1:1 and is spent before the HTTP call.
 """
 
@@ -48,7 +48,7 @@ class ExaClient(BaseAPIClient):
     ) -> list[ExaResult]:
         body: dict = {"query": query, "numResults": num_results}
         if start_published_date is not None:
-            body["startPublishedDate"] = start_published_date.isoformat()
+            body["startPublishedDate"] = f"{start_published_date.isoformat()}T00:00:00.000Z"
         if include_text:
             body["contents"] = {"text": True}
         return self._call("search", body)
