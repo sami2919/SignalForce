@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "signalforce"
+version = "0.1.0"
+description = "SignalForce for Magic: finds NYC hospitality groups in a buying window from public data"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.50.0",
+    "httpx>=0.27",
+    "pydantic>=2",
+    "pydantic-settings>=2",
+    "python-dotenv",
+    "PyYAML>=6",
+    "rapidfuzz>=3",
+    "requests",
+    "selectolax>=0.3,<1.0",  # 1.0 removed selectolax.parser (Modest), still imported here
+    "sqlalchemy>=1.4",
+]
+
+[tool.setuptools.packages.find]
+include = ["scripts", "scripts.*"]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "pytest-asyncio",
+    "ruff",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

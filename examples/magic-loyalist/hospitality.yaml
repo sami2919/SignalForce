@@ -1,0 +1,327 @@
+datasets: {sla_pending: f8i8-k2gm, sla_active: 9s3h-dpkz, sla_inactive: 6dg3-2z7i, dohmh: 43nn-pn8j}
+nyc_counties: [New York, Kings, Queens, Bronx, Richmond]
+on_premise_descriptions: [Restaurant, Food & Beverage Business, Hotel, Catering Establishment, Summer Restaurant]
+priors:   # precision = P(group in a buying window | signal); starting guesses the loop updates
+  license_pending:   {precision: 0.30, half_life_days: null, family: opening}
+  license_issued:    {precision: 0.30, half_life_days: null, family: opening}
+  not_yet_inspected: {precision: 0.15, half_life_days: null, family: opening}
+  press_opening:     {precision: 0.35, half_life_days: null, family: opening}
+  stack_fragmented:  {precision: 0.25, half_life_days: null, family: stack}
+  tripleseat_resy:   {precision: 0.25, half_life_days: null, family: stack}
+  private_events:    {precision: 0.15, half_life_days: 120, family: events}
+  hotel_partnership: {precision: 0.20, half_life_days: 180, family: opening}
+  role_hire:         {precision: 0.15, half_life_days: 90, family: people}   # leftover senior hires
+  new_gm:            {precision: 0.15, half_life_days: 90, family: people}
+  # Culinary Agents title types (starting guesses; Magic's won deals would calibrate them).
+  new_chef:          {precision: 0.20, half_life_days: 90, family: people}
+  guest_role_hire:   {precision: 0.20, half_life_days: 90, family: people}
+  events_role_hire:  {precision: 0.15, half_life_days: 90, family: people}
+  # Five or more distinct roles from one employer in 30 days, or an "Open Call": an opening.
+  # Opening evidence, so it folds with licence signals on the same venue.
+  hiring_burst:      {precision: 0.25, half_life_days: null, family: opening}
+  staffing_change:   {precision: 0.10, half_life_days: 90, family: people}   # a burst at an already-open venue
+  # Fit evidence only (sommelier, captain, ...): feeds fit_weights.fine_dining_service.
+  fine_dining_service: {precision: 0.0, half_life_days: null, family: fit}
+  platform_switch:   {precision: 0.05, half_life_days: 90, family: stack}
+  opening_soon:      {precision: 0.30, half_life_days: null, family: opening}
+  lookalike:         {precision: 0.10, half_life_days: null, family: discovery}
+  alumni_edge:       {precision: 0.0, half_life_days: null, family: relationship}
+window_pre_days: 183
+window_post_days: 365
+window_outside_half_life_days: 60
+pending_to_issue_prior_days: 75
+# An issued license with no DOHMH record (not even one awaiting inspection) older than this is
+# treated as a match miss, not a still-unopened venue: censored out of the opening curve and
+# given no window estimate. ~ the observed-duration p25 (94d); the curve median is flat (282-292d)
+# for caps 0-120d (measured on the NYC store when the rule was set; re-check after a re-ingest).
+window_unmatched_censor_max_age_days: 90
+# Issue-to-first-inspection durations longer than this are not counted as openings by the curve
+# (live: 95% of observed openings inspect within ~690 days of issue). A venue still uninspected
+# past the same age is stale, so it emits no not_yet_inspected signal.
+max_opening_days: 730
+not_yet_inspected_max_age_days: 730
+# license_issued fires only for licenses issued within this many days of the scoring date.
+issued_lookback_days: 365
+# Recall audit: a signal more than this many days before the first inspection still counts as
+# caught, but is not a buying-window lead, so it is kept out of the reported median lead.
+recall_lead_cap_days: 365
+# Event ranking. Priors are starting assumptions, not measured.
+events:
+  attend_prior:   # role -> P(attends)
+    speaker: 0.95
+    panelist: 0.95
+    festival_chef: 0.95
+    award_nominee: 0.9
+    exhibitor_staff: 0.7
+    sponsor: 0.6
+    past_recap: 0.35
+  meeting_rate_prior:   # event type -> P(qualified meeting | attends)
+    curated_conference: 0.15
+    festival: 0.08
+    awards: 0.05
+    trade_show: 0.03
+    local_meetup: 0.20
+    magic_dinner: 0.50
+  unmatched_priority: 0.05
+  # "In window" = p_window at or above this. 0.30 is one full-weight license signal inside its
+  # estimated opening window (the license priors are 0.30). Live, 0.5 was reached by one group
+  # of 1,348, so every other target printed "not in window".
+  in_window_p: 0.30
+# Head-to-head vs plain Claude (each run: at most max_searches web searches).
+benchmark:
+  runs: 3
+  max_searches: 20
+  k: 50
+  web_search_usd_each: 0.01
+# A draft passes the judge at or above this rubric score, and only with no grounding violation.
+judge_pass_score: 7.0
+# Hunter emails are used only at or above this confidence (0-100).
+min_email_confidence: 70.0
+# Paid-spend caps per prospect group: Hunter email lookups (best roles first) and drafted angles
+# (each is one Claude draft call plus one judge call).
+max_email_lookups_per_group: 2
+draft_angles_per_group: 3
+# The demo report's recall audit looks back this many weeks (`recall --weeks` for others).
+report_recall_weeks: 12
+# Google Places: accept the nearest candidate within this distance and at least this name match.
+website_match_max_distance_m: 75.0
+website_match_min_name_similarity: 0.6
+# Sum 1.10; fit is capped at 1.0, so only a group meeting every criterion reaches the cap.
+fit_weights: {multi_venue: 0.30, reservation_platform: 0.30, events_program: 0.15, accolade: 0.15, full_service_class: 0.10, fine_dining_service: 0.10}
+relationship_boost: 0.5
+budgets: {registry: 600, culinary_agents: 40, culinary_agents_backfill: 150, places: 400, firecrawl: 300, exa: 120, hunter: 40, clay: 25, claude_calls: 600}
+models: {extract: claude-opus-5-5, draft: claude-opus-5-5, judge: claude-opus-5-5, baseline: claude-opus-5-5}
+match_max_distance_m: 40.0
+match_auto_threshold: 0.90
+match_link_threshold: 0.60
+# A website on one of these shared hosts says nothing about common ownership, so it never merges
+# venues into one group by shared domain (registrable domain, lowercase).
+shared_host_domains: [instagram.com, facebook.com, tiktok.com, twitter.com, x.com, linktr.ee,
+  linkin.bio, beacons.ai, carrd.co, google.com, business.site, yelp.com, resy.com, opentable.com,
+  exploretock.com, sevenrooms.com, toasttab.com, squareup.com, square.site, clover.com,
+  wixsite.com, squarespace.com, godaddysites.com, weebly.com, wordpress.com, blogspot.com,
+  webflow.io, menufy.com, chownow.com, slicelife.com, grubhub.com, seamless.com, doordash.com,
+  ubereats.com, bit.ly]
+# Website lookup. `search` = Exa primary, Firecrawl search fallback, then a page must show the
+# venue's own phone (DOHMH) or street address to be accepted; `places` = Google Places.
+# NY company registry (who receives each licence company's legal papers): records naming an
+# agent or law firm are not operator evidence. See scripts/hospitality/config.py RegistryConfig.
+registry:
+  max_companies_per_address: 25
+websites:
+  provider: search
+  search_results: 8
+  max_candidates: 5
+  max_verify_pages: 3          # extra pages after the home page
+  verify_paths: [/contact, /contact-us, /locations, /location, /visit, /about]
+  address_context_tokens: 10
+  max_provider_errors: 3
+  # Never a venue's own site (registrable domain). LinkedIn is also never fetched, in code.
+  excluded_domains: [yelp.com, tripadvisor.com, opentable.com, resy.com, exploretock.com,
+    tock.com, sevenrooms.com, toasttab.com, doordash.com, grubhub.com, ubereats.com,
+    seamless.com, postmates.com, caviar.com, chownow.com, slicelife.com, menupages.com,
+    instagram.com, facebook.com, tiktok.com, twitter.com, x.com, linkedin.com, youtube.com,
+    pinterest.com, reddit.com, google.com, goo.gl, apple.com, bing.com, foursquare.com,
+    mapquest.com, yellowpages.com, eater.com, timeout.com, theinfatuation.com, nytimes.com,
+    newyorker.com, grubstreet.com, thrillist.com, michelin.com, zagat.com, ny.gov, nyc.gov,
+    cityofnewyork.us, culinaryagents.com, wikipedia.org, wikimedia.org, wikidata.org,
+    tripadvisor.co.uk, restaurantji.com, restaurantguru.com, allmenus.com, menuism.com,
+    bizapedia.com, opencorporates.com, dandb.com, chamberofcommerce.com,
+    manta.com, mapcarta.com, nextdoor.com, patch.com, bloomberg.com, forbes.com, eventbrite.com,
+    squarespace.com, wix.com, godaddy.com, loyalist.com, eatloyalist.com]
+# A website lookup that found nothing is retried after this many days (unopened venues often have
+# no listing yet). A found website is never looked up (or billed) again.
+website_miss_retry_days: 60
+# Fit criterion `accolade`: a group id, or a name matched against the group's and
+# its venues' names (exact, accent-folded; "Name (Borough)" also needs the venue's ZIP in that
+# borough). Restaurants holding a Michelin star in the 2025 New York guide (Manhattan,
+# Brooklyn, Queens), as listed on https://en.wikipedia.org/wiki/List_of_Michelin-starred_restaurants_in_New_York_City
+# (fetched 2026-11-19). Add James Beard winners or other honours here the same way.
+accolades:
+  - "63 Clinton (Manhattan)"
+  - "Aquavit (Manhattan)"
+  - "Aska (Brooklyn)"
+  - "Atera (Manhattan)"
+  - "Atomix (Manhattan)"
+  - "Bar Miller (Manhattan)"
+  - "Bridges (Manhattan)"
+  - "Café Boulud (Manhattan)"
+  - "Casa Mono (Manhattan)"
+  - "Chef's Table at Brooklyn Fare (Manhattan)"
+  - "Corima (Manhattan)"
+  - "Cote (Manhattan)"
+  - "Crown Shy (Manhattan)"
+  - "César (Manhattan)"
+  - "Daniel (Manhattan)"
+  - "Dirt Candy (Manhattan)"
+  - "Eleven Madison Park (Manhattan)"
+  - "Essential by Christophe (Manhattan)"
+  - "Estela (Manhattan)"
+  - "Family Meal at Blue Hill (Manhattan)"
+  - "Francie (Brooklyn)"
+  - "Frevo (Manhattan)"
+  - "Gabriel Kreuther (Manhattan)"
+  - "Gramercy Tavern (Manhattan)"
+  - "Huso (Manhattan)"
+  - "Icca (Manhattan)"
+  - "Jean-Georges (Manhattan)"
+  - "Jeju Noodle Bar (Manhattan)"
+  - "Joo Ok (Manhattan)"
+  - "Jua (Manhattan)"
+  - "Jungsik (Manhattan)"
+  - "Jōji (Manhattan)"
+  - "Kochi (Manhattan)"
+  - "Kosaka (Manhattan)"
+  - "L'Abeille (Manhattan)"
+  - "Le Bernardin (Manhattan)"
+  - "Le Coucou (Manhattan)"
+  - "Le Pavillon (Manhattan)"
+  - "Mari (Manhattan)"
+  - "Masa (Manhattan)"
+  - "Meju (Queens)"
+  - "Muku (Manhattan)"
+  - "Noda (Manhattan)"
+  - "Noksu (Manhattan)"
+  - "Noz 17 (Manhattan)"
+  - "Odo (Manhattan)"
+  - "Oiji Mi (Manhattan)"
+  - "Oxomoco (Brooklyn)"
+  - "Per Se (Manhattan)"
+  - "Restaurant Yuu (Brooklyn)"
+  - "Rezdôra (Manhattan)"
+  - "Saga (Manhattan)"
+  - "Semma (Manhattan)"
+  - "Shion 69 Leonard Street (Manhattan)"
+  - "Shmoné (Manhattan)"
+  - "Shota Omakase (Brooklyn)"
+  - "Sushi Nakazawa (Manhattan)"
+  - "Sushi Noz (Manhattan)"
+  - "Sushi Sho (Manhattan)"
+  - "Tempura Matsui (Manhattan)"
+  - "The Four Horsemen (Brooklyn)"
+  - "The Modern (Manhattan)"
+  - "Torien (Manhattan)"
+  - "Torrisi (Manhattan)"
+  - "Tsukimi (Manhattan)"
+  - "Tuome (Manhattan)"
+  - "Yamada (Manhattan)"
+  - "Yingtao (Manhattan)"
+  - "Yoshino (Manhattan)"
+  - "bōm (Manhattan)"
+# Opening evidence is one fact per venue (venue about to open): only the strongest of these
+# signals counts toward p_window; the rest stay in the trace at contribution 0.
+opening_evidence_signals: [license_pending, license_issued, not_yet_inspected, opening_soon, hiring_burst]
+# Several articles about the same venue are one fact: only the strongest of each of these counts
+# per venue (they still combine with licence and other signals).
+one_per_venue_signals: [press_opening, hotel_partnership]
+# At most this many venues' opening terms enter a group's p_window (strongest first), so a
+# group with dozens of licenses cannot saturate on license count alone.
+max_opening_venues_per_group: 3
+max_people_signals_per_group: 2   # strongest people-family signals counted per group
+# Contract / institutional food-service operators and non-restaurant premises are not Magic's
+# buyer. Case-insensitive regexes over normalized (lowercase, no punctuation or corp suffix)
+# group, venue and licensee names. Kept narrow: anchored on operator names, never bare words.
+disqualify_reason: contract_foodservice
+disqualify_name_patterns:
+  - '\baramark\b'
+  - '^otg (management|jfk|lga|ewr|venture)'
+  - '^ssp america\b'
+  - '\bhmshost\b'
+  - '^host international\b'
+  - '^compass group\b'
+  - '\bsodexo\b'
+  - '^delaware north\b'
+  - '^levy (premium|restaurants?|food)'
+  - '^restaurant associates\b'
+  - '\bcenterplate\b'
+  - '\bbon appetit management\b'
+  - '^legends hospitality\b'
+  - '\bcai foods\b'                       # amusement-park concessions (Luna Park)
+  - '\bcentral amusement international\b'
+  - '\bconcessions?\b'                   # stadium / arena / venue concession operators
+  - '\b(sky|admirals|centurion) club\b'  # airline lounges
+  - '\bairline lounge\b'
+# Non-restaurant premises, from the data rather than names. A venue is non-restaurant when its
+# zip code is listed (JFK and LaGuardia airport property: terminal concessions run by
+# concessionaire JVs), or when EVERY one of its licenses has a listed SLA description (a
+# Catering Establishment license only: banquet halls, event spaces). A group is disqualified only
+# when every venue is non-restaurant, and a venue with no premises evidence never is. Hotel and
+# Food & Beverage Business classes are NOT listed: hotel restaurants and bars can be Loyalist's
+# buyer (Hotel Chelsea is a customer).
+non_restaurant_premises:
+  zip_codes: {"11430": airport, "11371": airport}
+  license_descriptions: {Catering Establishment: catering_establishment}
+# Non-buyers the data cannot express, by reason (checked in order; the first match wins).
+# Case-insensitive regexes over normalized group / venue / licensee names, kept narrow: a
+# restaurant with a catering arm ("... Restaurant & Catering LLC") or a namesake ("The Museum
+# Bar", "Bar Society") must not match.
+non_restaurant_name_patterns:
+  institution: ['\bzoo\b', '\baquarium\b', '\bwildlife conservation society\b']
+  caterer: ['\bcaterers?\b']
+  hotel_chain:
+    - '^marriott (resorts|international|hotels?|vacations?)\b'
+    - '\bhilton (management|worldwide|garden inn|hotels?)\b'
+    - '\bhyatt (equities|corporation|hotels?)\b'
+# People who previously worked at these employers produce an alumni_edge (warm-intro) signal.
+alumni_employers:
+  - Eleven Madison Park
+  - Make It Nice
+  - Union Square Hospitality Group
+  - Major Food Group
+  - Momofuku
+  - The Corner Store
+  - Thomas Keller Restaurant Group
+# Culinary Agents (culinaryagents.com) job-board source. DISABLED by default: its user agreement
+# appears to restrict automated collection, so review https://culinaryagents.com/agreement and
+# set enabled: true yourself. Only robots-allowed public employer-side pages are fetched, the page
+# budget is budgets.culinary_agents, and nothing under /users is ever requested.
+culinary_agents:
+  enabled: false
+  # Logged-in mode: your own session cookie in CULINARY_AGENTS_COOKIE (never in this file).
+  # The agreement (section 7) bans robots and scrapers without written permission and limits
+  # accounts to personal use: turning this on accepts a banned account or a legal letter.
+  # Keep it false here; turn it on locally. Daily run budget: budgets.culinary_agents;
+  # `--backfill` budget: budgets.culinary_agents_backfill.
+  authenticated: false
+  max_pages_per_search: 50
+  daily_stop_after_known: 15     # consecutive already-seen organic items before a daily run stops
+  segment_ids: ["13", "9", "2", "1"]   # captured defaults; confirm the labels on the first run
+  profile_refresh_days: 30
+  max_articles: 10               # public /resources articles per `culinary-agents --articles` run
+  locations: ["New York, NY"]   # 3 pages each; other strings (e.g. "Brooklyn, NY") are untested
+  delay_seconds: 2.0
+  max_company_pages: 10
+  # Title regexes over the folded, lowercased title, one list per signal type, checked in this
+  # order (first match wins). Line-level roles (cook, server, runner, dishwasher, porter,
+  # polisher, barback) emit nothing on their own; they count only toward hiring_burst.
+  chef_titles:      # new_chef
+    - '\b(executive|head|corporate|opening) chef\b'
+    - '\bchef de cuisine\b'
+    - '\bculinary director\b'
+    - '\bdirector of culinary\b'
+  gm_titles: ['\bgeneral manager\b', '^gm$', '\bopening gm\b', '\bdirector of operations\b']   # new_gm
+  events_titles:    # events_role_hire
+    - '\b(events?|private dining|private events?|catering) (sales )?(manager|director|coordinator|sales)\b'
+    - '\bdirector of (private )?(events?|dining|catering)\b'
+  guest_titles:     # guest_role_hire: owns the guest list and bookings
+    - '\bguest (relations|experience) (manager|director)\b'
+    - '\bguest relations coordinator\b'
+    - '\b(dining room|restaurant) manager\b'
+    - '\breservations? (manager|director|supervisor)\b'
+    - '\breservationists?\b'
+    - '\bmaitre d\b'
+    - '\bhost manager\b'
+    - '\bdirector of (sales|partnerships)\b'
+    - '\b(marketing (manager|director)|director of marketing)\b'
+    - '\bcrm\b'
+    - '\bloyalty\b'
+    - '\bguest data\b'
+  leadership_titles:   # role_hire: the senior titles left over
+    - '\bdirector of (hospitality|food (and|&) beverage)\b'
+    - '\b(pre-?opening|opening) (team|manager)\b'
+  exclude_title_words: [assistant, associate, intern, trainee]
+  # fine_dining_service fit criterion (not a window signal); exclude_title_words does not apply.
+  service_titles: ['\bsommeliers?\b', '\b(wine|beverage) director\b', '\bdirector of (wine|beverage)\b', '\bcaptains?\b', '\bservice manager\b', '\bpastry chef\b']
+  open_call_titles: ['\bopen call\b']   # an "Open Call" posting is a hiring_burst
+  burst_min_roles: 5      # or this many distinct roles from one employer ...
+  burst_window_days: 30   # ... within this many days
