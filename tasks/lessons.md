@@ -25,3 +25,8 @@ Rules learned from corrections. Read at session start.
   and treat a prospect with no known parent group as unresolved, not as a single-venue account.
 - **Check:** before judging a list, ask "what does the buyer look like?" and confirm the unit
   of the list matches it.
+
+## Magic interview prep: always use the systems-thinking framework
+- The user wants every Magic interview answer framed with the five building blocks (stocks, flows,
+  balancing loops, reinforcing loops, delays). The framework and its SignalForce mapping live in
+  `docs/interview/systems-thinking-framework.md`. Read it before writing any interview material.
