@@ -55,7 +55,7 @@ def normalize_html(raw: str) -> str:
         # that genuinely says "AB".
         root = tree.body if tree.body is not None else tree.root
         text = root.text(separator=" ") if root is not None else ""
-    except Exception:  # noqa: BLE001
+    except Exception:
         # Deliberate broad catch with a log: one unparseable page must not
         # abort a scan over thousands of sources. Falling back to the raw
         # string keeps the hash meaningful (it still changes when the page

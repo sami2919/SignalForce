@@ -106,11 +106,13 @@ def validate_keys_for_scanner(scanner_name: str, config: AppConfig | None = None
                 "Add APOLLO_API_KEY, HUNTER_API_KEY, or PROSPEO_API_KEY to your .env file."
             )
 
-    elif scanner_name in ("firecrawl", "firecrawl_search", "g2_firecrawl"):
-        if not cfg.firecrawl_api_key:
-            raise ValueError(
-                f"Scanner '{scanner_name}' requires firecrawl_api_key to be set. "
-                "Add FIRECRAWL_API_KEY to your .env file."
-            )
+    elif (
+        scanner_name in ("firecrawl", "firecrawl_search", "g2_firecrawl")
+        and not cfg.firecrawl_api_key
+    ):
+        raise ValueError(
+            f"Scanner '{scanner_name}' requires firecrawl_api_key to be set. "
+            "Add FIRECRAWL_API_KEY to your .env file."
+        )
 
     # "arxiv", "huggingface", "job_posting", "funding" require no mandatory keys.

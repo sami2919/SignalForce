@@ -154,22 +154,21 @@ async def _fetch_one(
 
     host_sem = host_sems[host]
     try:
-        async with global_sem:
-            async with host_sem:
-                start = time.perf_counter()
-                try:
-                    resp = await get_capped(
-                        client,
-                        ref.url,
-                        max_bytes=_MAX_BYTES,
-                        headers={"User-Agent": _USER_AGENT},
-                        timeout=_TIMEOUT,
-                        follow_redirects=True,
-                    )
-                except BodyTooLarge as exc:
-                    latency_ms = int((time.perf_counter() - start) * 1000)
-                    return _too_large(ref, exc, latency_ms)
+        async with global_sem, host_sem:
+            start = time.perf_counter()
+            try:
+                resp = await get_capped(
+                    client,
+                    ref.url,
+                    max_bytes=_MAX_BYTES,
+                    headers={"User-Agent": _USER_AGENT},
+                    timeout=_TIMEOUT,
+                    follow_redirects=True,
+                )
+            except BodyTooLarge as exc:
                 latency_ms = int((time.perf_counter() - start) * 1000)
+                return _too_large(ref, exc, latency_ms)
+            latency_ms = int((time.perf_counter() - start) * 1000)
 
         body = resp.content
         n_bytes = len(body)

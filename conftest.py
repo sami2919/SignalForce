@@ -1,26 +1,16 @@
 """Global test isolation.
 
-The suite must not depend on gitignored local state. Two things leak without
-these fixtures:
-
-  1. .env  — scripts/config.py calls load_dotenv() at import time AND declares
-             env_file=".env" on AppConfig, so real credentials reach tests.
-             get_config() is lru_cached, so the first caller poisons the rest.
-  2. config/ — gitignored, so a fresh clone or CI runner has no config.yaml.
-
-Both fixtures are autouse: isolation you have to remember to opt into is
-isolation that will be forgotten.
+The suite must not depend on a developer's .env: scripts/config.py calls load_dotenv() at
+import time and declares env_file=".env" on AppConfig, so real credentials would reach tests,
+and get_config() is lru_cached, so the first caller would poison the rest. The fixture is
+autouse: isolation you have to remember to opt into is isolation that will be forgotten.
 """
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Iterator
+from collections.abc import Iterator
 
 import pytest
-
-REPO_ROOT = Path(__file__).resolve().parent
-EXAMPLE_CONFIG_DIR = REPO_ROOT / "config.example"
 
 
 @pytest.fixture(autouse=True)
@@ -39,9 +29,3 @@ def isolate_env_from_dotenv(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     get_config.cache_clear()
     yield
     get_config.cache_clear()
-
-
-@pytest.fixture(autouse=True)
-def use_example_config(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Point config loading at committed example config, not gitignored config/."""
-    monkeypatch.setenv("SIGNALFORCE_CONFIG_DIR", str(EXAMPLE_CONFIG_DIR))
