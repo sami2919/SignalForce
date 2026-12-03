@@ -260,6 +260,9 @@ class HospitalityConfig(BaseModel):
         "opening_soon",
         "hiring_burst",
     )
+    # Press-derived signals: several articles about the same venue are one fact, so only the
+    # strongest signal of each of these types counts per venue (they still combine with others).
+    one_per_venue_signals: tuple[str, ...] = ("press_opening", "hotel_partnership")
     # At most this many venues' opening terms enter a group's p_window (strongest first).
     max_opening_venues_per_group: int = 3
     # At most this many people-family signals (hires, staffing changes) count per group, the

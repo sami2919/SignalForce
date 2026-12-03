@@ -253,6 +253,28 @@ def test_other_signal_types_on_same_venue_still_combine(cfg) -> None:
     assert scored.p_window == pytest.approx(1 - 0.7 * 0.85 * 0.65)
 
 
+def test_several_articles_about_one_venue_count_once(cfg) -> None:
+    sigs = [
+        make_signal("press_opening", "v:1", signal_id="press_opening:v:1:a", evidence_ref="a"),
+        make_signal("press_opening", "v:1", signal_id="press_opening:v:1:b", evidence_ref="b"),
+        make_signal("press_opening", "v:1", signal_id="press_opening:v:1:c", evidence_ref="c"),
+        make_signal("hotel_partnership", "v:1", signal_id="hotel_partnership:v:1:a"),
+        make_signal("hotel_partnership", "v:1", signal_id="hotel_partnership:v:1:b"),
+    ]
+    scored = score_group(**_multi_inputs(cfg, sigs).kwargs())
+    assert scored.p_window == pytest.approx(1 - 0.65 * 0.80)  # one article, one partnership
+    assert len(scored.contributions) == 5  # trace stays complete
+    zeroed = [c for c in scored.contributions if c.contribution == 0.0]
+    assert len(zeroed) == 3
+    assert all("same venue" in c.note for c in zeroed)
+
+
+def test_articles_about_different_venues_each_count(cfg) -> None:
+    sigs = [make_signal("press_opening", "v:1"), make_signal("press_opening", "v:2")]
+    scored = score_group(**_multi_inputs(cfg, sigs, n_venues=2).kwargs())
+    assert scored.p_window == pytest.approx(1 - 0.65 * 0.65)
+
+
 def test_venue_cap_limits_opening_terms_strongest_first(cfg) -> None:
     sigs = [make_signal("license_issued", f"v:{i}") for i in range(1, 9)]
     scored = score_group(**_multi_inputs(cfg, sigs, n_venues=8).kwargs())

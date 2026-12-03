@@ -211,6 +211,9 @@ accolades:
 # Opening evidence is one fact per venue (venue about to open): only the strongest of these
 # signals counts toward p_window; the rest stay in the trace at contribution 0.
 opening_evidence_signals: [license_pending, license_issued, not_yet_inspected, opening_soon, hiring_burst]
+# Several articles about the same venue are one fact: only the strongest of each of these counts
+# per venue (they still combine with licence and other signals).
+one_per_venue_signals: [press_opening, hotel_partnership]
 # At most this many venues' opening terms enter a group's p_window (strongest first), so a
 # group with dozens of licenses cannot saturate on license count alone.
 max_opening_venues_per_group: 3

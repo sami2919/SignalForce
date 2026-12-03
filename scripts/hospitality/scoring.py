@@ -160,7 +160,9 @@ def _opening_dedupe(
     Opening evidence (pending / issued / not-yet-inspected) is one fact per venue: only the
     strongest counts. Then only the strongest `max_opening_venues_per_group` venues count.
     People-family signals (hires, staffing changes) are capped too: only the strongest
-    `max_people_signals_per_group` count per group. Every other signal counts independently.
+    `max_people_signals_per_group` count per group. Press-derived types in
+    `one_per_venue_signals` count once per venue however many articles report them. Every other
+    signal counts independently.
     """
     evidence = set(cfg.opening_evidence_signals)
     counted = {sig.signal_id for sig, *_ in rows if sig.signal_type not in evidence}
@@ -185,6 +187,19 @@ def _opening_dedupe(
             notes[sig.signal_id] = (
                 f"beyond venue cap: only the strongest {cfg.max_opening_venues_per_group} "
                 f"venues' opening terms count (venue {venue_id})"
+            )
+    once = set(cfg.one_per_venue_signals)
+    by_kind: dict[tuple[str, str], list[tuple[Signal, float]]] = {}
+    for sig, _prior, _weight, raw in rows:
+        if sig.signal_type in once:
+            by_kind.setdefault((sig.entity_id, sig.signal_type), []).append((sig, raw))
+    for items in by_kind.values():
+        ordered = sorted(items, key=lambda x: (-x[1], x[0].signal_id))
+        for sig, _ in ordered[1:]:
+            counted.discard(sig.signal_id)
+            notes[sig.signal_id] = (
+                f"another {sig.signal_type} for the same venue already counts "
+                f"({ordered[0][0].signal_id})"
             )
     cap = cfg.max_people_signals_per_group
     people = sorted(
