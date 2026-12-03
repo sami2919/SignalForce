@@ -30,3 +30,10 @@ Rules learned from corrections. Read at session start.
 - The user wants every Magic interview answer framed with the five building blocks (stocks, flows,
   balancing loops, reinforcing loops, delays). The framework and its SignalForce mapping live in
   `docs/interview/systems-thinking-framework.md`. Read it before writing any interview material.
+
+## 2026-12-03 — Contacts are the group's decision-makers, not restaurant staff
+- Mistake: interview copy said Clay was thin on "restaurant staff" and that the model "can't invent
+  a GM", framing outreach as venue-level. The user: we reach out to hospitality groups.
+- Rule: in any copy about contacts, name the group's decision-makers first (founders, partners,
+  directors of operations) and the group's own about/team page. This is the 2026-11-20 lesson
+  applied to people, not just accounts.
