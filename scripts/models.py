@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from enum import Enum, IntEnum
+from itertools import groupby
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, field_validator, Field
@@ -87,6 +88,49 @@ class SequenceStep(BaseModel):
 # ---------------------------------------------------------------------------
 # Signal model
 # ---------------------------------------------------------------------------
+
+
+class PreviewRequest(BaseModel, frozen=True):
+    title: str
+    country: str | None = None
+    limit: int = 50
+
+
+class PreviewCompany(BaseModel, frozen=True):
+    name: str
+    titles: tuple[str, ...]
+
+
+class PreviewPosting(BaseModel, frozen=True):
+    id: int
+    organization: str | None = None
+    title: str
+
+
+class JobSample(BaseModel, frozen=True):
+    size: int
+
+
+class JobPreviewPage(BaseModel, frozen=True):
+    jobs: tuple[PreviewPosting, ...]
+    sample: JobSample | None = None
+
+    def companies(self) -> tuple[PreviewCompany, ...]:
+        def employer(job: PreviewPosting) -> str:
+            return (job.organization or "").strip()
+
+        companies = []
+        for name, jobs in groupby(sorted(self.jobs, key=employer), key=employer):
+            if not name:
+                continue
+            seen: set[int] = set()
+            titles = []
+            for job in jobs:
+                if job.id not in seen:
+                    titles.append(job.title)
+                    seen.add(job.id)
+            companies.append(PreviewCompany(name=name, titles=tuple(titles)))
+        return tuple(companies)
 
 
 class Signal(BaseModel):
