@@ -76,3 +76,17 @@ def test_malformed_response() -> None:
         pytest.raises(SystemExit, match="Invalid job preview"),
     ):
         main(["sample", "engineer"])
+
+
+def test_counts_each_job_id_once_per_employer() -> None:
+    from scripts.models import JobPreviewPage
+
+    page = JobPreviewPage.model_validate_json(
+        b'{"jobs":[{"id":4,"organization":" Acme ","title":"Analyst"},'
+        b'{"id":5,"organization":"Other","title":"Planner"},'
+        b'{"id":4,"organization":"Acme","title":"Analyst II"}]}'
+    )
+    assert [(c.name, c.titles) for c in page.companies()] == [
+        ("Acme", ("Analyst",)),
+        ("Other", ("Planner",)),
+    ]
