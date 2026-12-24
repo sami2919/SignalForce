@@ -271,8 +271,9 @@ class JobPostingScanner:
         "mops",
     }
 
+    @classmethod
     def _score_company(
-        self, posting_count: int, job_titles: list[str] | None = None
+        cls, posting_count: int, job_titles: list[str] | None = None
     ) -> SignalStrength:
         """Score hiring intent by posting count, floored to MODERATE for MOPs roles."""
         if posting_count >= 4:
@@ -283,7 +284,7 @@ class JobPostingScanner:
         # A company actively hiring for MOPs is in the buying mindset regardless of snippet quality.
         if job_titles:
             combined = " ".join(job_titles).lower()
-            if any(kw in combined for kw in self._MOPS_TITLE_KEYWORDS):
+            if any(kw in combined for kw in cls._MOPS_TITLE_KEYWORDS):
                 return SignalStrength.MODERATE
         return SignalStrength.WEAK
 

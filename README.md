@@ -200,6 +200,17 @@ Six built-in scanners collect live signals:
 
 Each scanner returns typed `Signal` objects with configurable keywords, scoring weights and ICP tier definitions.
 
+### Preview job scores locally
+
+Check how the Jobs scanner scores a title before scheduling a scan. The [Jobs API](https://thejobsapi.com/)
+preview prints company names, posting counts and signal strengths for one page of up to 50 US jobs.
+It runs separately from SerpApi, saves no signals and starts no outreach.
+
+- **Try with free sample jobs** using `python -m scripts.preview_job_signals sample engineer`.
+  The shared 500 US jobs refresh daily at midnight UTC. No key is sent.
+- **Connect your account** by setting `THEJOBSAPI_KEY` in `.env` and running
+  `python -m scripts.preview_job_signals account "marketing operations"`. This uses your account allowance.
+
 ### Custom scanners
 
 ```python

@@ -89,6 +89,21 @@ class SequenceStep(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+class PreviewPosting(BaseModel, frozen=True):
+    id: int
+    organization: str | None = None
+    title: str
+
+
+class JobSample(BaseModel, frozen=True):
+    size: int
+
+
+class JobPreviewPage(BaseModel, frozen=True):
+    jobs: tuple[PreviewPosting, ...]
+    sample: JobSample | None = None
+
+
 class Signal(BaseModel):
     """A detected market signal indicating buyer intent or activity."""
 

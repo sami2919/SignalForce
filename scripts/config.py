@@ -37,6 +37,7 @@ class AppConfig(BaseSettings):
     clay_api_key: str | None = None
     zerobounce_api_key: str | None = None
     serpapi_key: str | None = None
+    thejobsapi_key: str | None = None
     anthropic_api_key: str | None = None
     fireworks_api_key: str | None = None
     fireworks_base_url: str | None = None

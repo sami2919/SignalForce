@@ -1,0 +1,10 @@
+{
+  "sample": {"size": 500},
+  "jobs": [
+    {"id": 1, "organization": "Example Co", "title": "Engineer"},
+    {"id": 1, "organization": "Example Co", "title": "Engineer"},
+    {"id": 2, "organization": "Example Co", "title": "Test Engineer"},
+    {"id": 3, "organization": "Other Co", "title": "Marketing Operations Engineer"},
+    {"id": 4, "organization": null, "title": "Engineer"}
+  ]
+}
